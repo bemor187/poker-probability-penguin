@@ -1,0 +1,1 @@
+Professional PokerPro Equity Suite - full featured commercial-grade tool with visual cards, pot odds, multiway equity, and packaging support. See artifacts for complete code.
