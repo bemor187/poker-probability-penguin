@@ -20,3 +20,7 @@ Commands:
 - `q`
 
 Pure Python, no installs. Functional for demo and learning.
+
+
+## License
+MIT. See [LICENSE](LICENSE).
