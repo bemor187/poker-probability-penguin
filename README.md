@@ -5,7 +5,7 @@ Silly-named school project tool for Texas Hold'em card tracking and odds.
 ## Features
 - Track seen cards and remaining deck
 - Flush outs calculator
-- Rough Monte Carlo equity vs random opponent (demo quality hand ranking)
+- Monte Carlo equity vs a random opponent (7-card hand evaluator: all categories, kickers and the wheel)
 
 ## Run
 ```bash
@@ -21,6 +21,10 @@ Commands:
 
 Pure Python, no installs. Functional for demo and learning.
 
+## Test
+```bash
+python3 -m unittest discover -s tests -v
+```
 
 ## License
 MIT. See [LICENSE](LICENSE).
