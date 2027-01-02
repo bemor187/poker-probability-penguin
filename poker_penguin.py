@@ -6,8 +6,10 @@ School project. Pure Python.
 
 import random
 from collections import Counter
+from itertools import combinations
 
 RANKS = '23456789TJQKA'
+RANK_VALUES = {r: i for i, r in enumerate(RANKS)}
 SUITS = 'hdcs'
 ALL_CARDS = [r+s for r in RANKS for s in SUITS]
 
@@ -67,8 +69,8 @@ class PokerPenguin:
             needed = 5 - len(board)
             sim_board = board + available[:needed]
             opp_hole = available[needed:needed+2]
-            p_score = self.crude_score(hole + sim_board)
-            o_score = self.crude_score(opp_hole + sim_board)
+            p_score = best_hand(hole + sim_board)
+            o_score = best_hand(opp_hole + sim_board)
             if p_score > o_score:
                 wins += 1
             elif p_score == o_score:
@@ -76,21 +78,59 @@ class PokerPenguin:
         return round(wins / n_sims * 100, 1)
 
     def crude_score(self, cards):
-        ranks = [RANKS.index(c[0]) for c in cards]
-        suits = [c[1] for c in cards]
-        rank_counts = Counter(ranks)
-        is_flush = len(set(suits)) == 1 and len(cards) >= 5
-        if is_flush:
-            return 600 + max(ranks)
-        three = any(v >= 3 for v in rank_counts.values())
-        pairs = sum(1 for v in rank_counts.values() if v >= 2)
-        if three:
-            return 400
-        if pairs >= 2:
-            return 300
-        if pairs == 1:
-            return 200 + max(k for k,v in rank_counts.items() if v >= 2)
-        return max(ranks) if ranks else 0
+        return best_hand(cards)
+
+
+def _score_five(cards):
+    """Score one 5-card hand as (category, tiebreak ranks...)."""
+    ranks = sorted((RANK_VALUES[c[0]] for c in cards), reverse=True)
+    suits = [c[1] for c in cards]
+    is_flush = len(set(suits)) == 1
+    counts = Counter(ranks)
+    groups = sorted(counts.items(), key=lambda kv: (kv[1], kv[0]), reverse=True)
+    unique = sorted(counts)
+    straight_high = None
+    if len(unique) == 5:
+        if unique[-1] - unique[0] == 4:
+            straight_high = unique[-1]
+        elif unique == [0, 1, 2, 3, 12]:
+            straight_high = 3  # wheel: A-2-3-4-5 counts as a 5-high straight
+    if is_flush and straight_high is not None:
+        return (8, straight_high)
+    if groups[0][1] == 4:
+        quad = groups[0][0]
+        return (7, quad, max(r for r in ranks if r != quad))
+    if groups[0][1] == 3 and groups[1][1] == 2:
+        return (6, groups[0][0], groups[1][0])
+    if is_flush:
+        return (5,) + tuple(ranks)
+    if straight_high is not None:
+        return (4, straight_high)
+    if groups[0][1] == 3:
+        trips = groups[0][0]
+        kickers = sorted((r for r in ranks if r != trips), reverse=True)
+        return (3, trips, kickers[0], kickers[1])
+    if groups[0][1] == 2 and groups[1][1] == 2:
+        high_pair, low_pair = sorted((groups[0][0], groups[1][0]), reverse=True)
+        kicker = max(r for r in ranks if r != high_pair and r != low_pair)
+        return (2, high_pair, low_pair, kicker)
+    if groups[0][1] == 2:
+        pair = groups[0][0]
+        kickers = sorted((r for r in ranks if r != pair), reverse=True)
+        return (1, pair, kickers[0], kickers[1], kickers[2])
+    return (0,) + tuple(ranks)
+
+
+def best_hand(cards):
+    """Return the best 5-card score from 5 to 7 cards.
+
+    Higher tuples beat lower ones. Category order: high card 0, pair 1,
+    two pair 2, trips 3, straight 4, flush 5, full house 6, quads 7,
+    straight flush 8.
+    """
+    if not 5 <= len(cards) <= 7:
+        raise ValueError('best_hand needs 5 to 7 cards')
+    return max(_score_five(combo) for combo in combinations(cards, 5))
 
 def interactive():
     print('=== Poker Probability Penguin ===')
